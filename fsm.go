@@ -83,18 +83,14 @@ func (f *FSM[K, V]) Transition(ctx context.Context, userID int64, stateID StateI
 	return nil
 }
 
-// Current returns the current state of the user
+// Current returns the user's state, or the initial state if none is stored.
+// It never writes to storage.
 func (f *FSM[K, V]) Current(userID int64) (StateID, error) {
 	ok, err := f.userStates.Exists(userID)
 	if err != nil {
 		return "", fmt.Errorf("failed to check user state: %w", err)
 	}
 	if !ok {
-		err = f.userStates.Set(userID, f.initialStateID)
-		if err != nil {
-			return "", fmt.Errorf("failed to set user state to initial: %w", err)
-		}
-
 		return f.initialStateID, nil
 	}
 
@@ -121,7 +117,8 @@ func (f *FSM[K, V]) Set(userID int64, key K, value V) error {
 	return nil
 }
 
-// Get gets a value from data storage by userID and comparable
+// Get returns the value stored for the user's key. The default storage
+// returns an error wrapping ErrNoUserData if the user or key is missing.
 func (f *FSM[K, V]) Get(userID int64, key K) (V, error) {
 	v, err := f.storage.Get(userID, key)
 	if err != nil {

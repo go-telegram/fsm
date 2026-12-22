@@ -39,12 +39,12 @@ func (d *dataStorage[K, V]) Get(userID int64, key K) (V, error) {
 	d.mu.Lock()
 	defer d.mu.Unlock()
 
-	if _, ok := d.Storage[userID]; !ok {
-		var empty V
-		return empty, fmt.Errorf("%w, userID:%d, comparable:%v", ErrNoUserData, userID, key)
+	value, ok := d.Storage[userID][key]
+	if !ok {
+		return value, fmt.Errorf("%w, userID:%d, key:%v", ErrNoUserData, userID, key)
 	}
 
-	return d.Storage[userID][key], nil
+	return value, nil
 }
 
 // Delete deletes user's data from data storage
